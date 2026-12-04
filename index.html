@@ -214,6 +214,11 @@ header .logo img{height:38px}
 .pframe.wide{aspect-ratio:16/9}
 .pframe iframe{width:100%;height:100%;border:0;display:block}
 .pext{color:#fff;font-weight:600;text-decoration:none;background:#1D507F;padding:.5rem 1rem;border-radius:999px}
+.cityp .msel-list{max-height:320px;overflow:auto}
+.cityp summary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cityp .rg{font-weight:700;color:var(--brand);background:#EEF4FB;margin-top:4px}
+.cityp .ct{padding-inline-start:1.6rem}
+.cityp .all{border-top:1px solid #C9D9EA;border-radius:0;margin-top:6px;padding-top:.6rem}
 </style>
 </head>
 <body>
@@ -478,7 +483,14 @@ const db = getFirestore(app);
 
 const STORE_CATS=["معلن تجاري","معلن عقاري تجاري","مصور محترف","مصور جوي"];
 const CATS=["معلن تجاري عقاري","معلن تجاري","مصور جوي","مصور محترف"];
-const CITIES=["الرياض","جدة","مكة","المدينة","الدمام","الخبر","أبها","تبوك","الطائف"];
+const REGIONS=[
+  ["المنطقة الوسطى",["الرياض","الخرج","المجمعة","الدوادمي","شقراء","بريدة","عنيزة","الرس"]],
+  ["المنطقة الغربية",["جدة","مكة","المدينة","الطائف","ينبع","رابغ","القنفذة"]],
+  ["المنطقة الشرقية",["الدمام","الخبر","الظهران","الأحساء","الجبيل","القطيف","حفر الباطن","الخفجي"]],
+  ["المنطقة الشمالية",["تبوك","حائل","سكاكا","عرعر","القريات","دومة الجندل","رفحاء","طريف"]],
+  ["المنطقة الجنوبية",["أبها","خميس مشيط","جازان","نجران","الباحة","بيشة","صبيا"]]];
+const ALL_CITIES="كل المدن";
+const CITIES=REGIONS.flatMap(r=>r[1]);
 const COLORS=[["#1D507F","#6FA0CC"]];
 
 let myNo=null;
@@ -498,7 +510,8 @@ const nameOf=id=>{const x=creators.find(y=>y.id===id)||stores.find(y=>y.id===id)
 const noOf=id=>{const x=creators.find(y=>y.id===id)||stores.find(y=>y.id===id);return x&&x.no?x.no:""};
 const waLink=n=>{n=String(n).replace(/\D/g,"");if(n.startsWith("05"))n="966"+n.slice(1);return "https://wa.me/"+n};
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2600)}
-const fill=(sel,arr)=>sel.insertAdjacentHTML("beforeend",arr.map(x=>`<option>${x}</option>`).join(""));
+const fill=(sel,arr)=>sel.insertAdjacentHTML("beforeend",arr===CITIES?cityOpts():arr.map(x=>`<option>${x}</option>`).join(""));
+function cityOpts(){return REGIONS.map(([r,cs])=>`<optgroup label="${r}">${cs.map(c=>`<option>${c}</option>`).join("")}</optgroup>`).join("")}
 const arErr=e=>({"auth/email-already-in-use":"البريد مسجّل مسبقاً — جرّب الدخول","auth/invalid-email":"البريد غير صحيح","auth/weak-password":"كلمة المرور قصيرة (6 أحرف على الأقل)","auth/invalid-credential":"البريد أو كلمة المرور غير صحيحة","auth/too-many-requests":"محاولات كثيرة، حاول لاحقاً","permission-denied":"ليست لديك صلاحية لهذا الإجراء"}[e.code]||("حدث خطأ: "+(e.code||e.message)));
 
 fill($("#fCity"),CITIES);fill($("#cCat"),CATS);
@@ -533,7 +546,7 @@ async function loadCreators(){
 function render(){
   const q=$("#fQ").value.trim(),city=$("#fCity").value,p=$("#fPrice").value,av=$("#fAvail").value,md=$("#fMode").value;
   const list=creators.filter(c=>
-    (!activeCat||c.cat===activeCat)&&(!city||citiesOf(c).includes(city))&&(!av||c.avail)&&
+    (!activeCat||c.cat===activeCat)&&(!city||inCity(c,city))&&(!av||c.avail)&&
     (!p||(p==="eco"&&c.price>=300&&c.price<=1500)||(p==="mid"&&c.price>=2000&&c.price<=4000)||(p==="pro"&&c.price>=5000&&c.price<=50000))&&
     (!md||!c.mode||c.mode==="الاثنين"||c.mode===md)&&
     (!q||(c.name||"").toLowerCase().includes(q.toLowerCase())));
@@ -761,7 +774,7 @@ function storeCard(s,preview){
 }
 function renderStores(){
   const q=$("#sfQ").value.trim(),cat=$("#sfCat").value,city=$("#sfCity").value;
-  const list=stores.filter(s=>(!q||(s.name+(s.bio||"")).includes(q))&&(!cat||s.cat===cat)&&(!city||citiesOf(s).includes(city)));
+  const list=stores.filter(s=>(!q||(s.name+(s.bio||"")).includes(q))&&(!cat||s.cat===cat)&&(!city||inCity(s,city)));
   $("#storeGrid").innerHTML=list.length?list.map(s=>storeCard(s)).join(""):'<div class="empty">لا توجد نتائج بهذه الفلاتر حالياً.</div>';
 }
 ["#sfQ","#sfCat","#sfCity"].forEach(x=>$(x).addEventListener("input",renderStores));
@@ -785,12 +798,20 @@ const PLATFORMS=["تيك توك","سناب شات","إنستغرام","يوتي�
 const PACKS=["الباقة الفضية","الباقة الذهبية","VIP"];
 const CTYPES=["تجربة منتج","فتح صندوق","مراجعة","تصوير منتج","طريقة استخدام","أخرى"];
 const DURS=["15 ثانية","30 ثانية","60 ثانية","أكثر من دقيقة"];
-function cityBox(id){return `<details class="msel cityp" id="${id}"><summary>اختر المدن</summary><div class="msel-list">${CITIES.map(c=>`<label><input type="checkbox" value="${c}"> ${c}</label>`).join("")}</div></details>`}
-function getCities(sel){return [...document.querySelectorAll(sel+" input:checked")].map(x=>x.value)}
-function setCities(sel,arr){const a=(arr||[]).filter(Boolean);document.querySelectorAll(sel+" input").forEach(x=>x.checked=a.includes(x.value));sumCities(sel)}
-function sumCities(sel){const b=document.querySelector(sel);if(!b)return;const a=getCities(sel);b.querySelector("summary").textContent=a.length?a.join("، "):"اختر المدن"}
+function cityBox(id){return `<details class="msel cityp" id="${id}"><summary>اختر المدن</summary><div class="msel-list">${REGIONS.map(([r,cs],i)=>`<label class="rg"><input type="checkbox" data-region="${i}"> ${r}</label>${cs.map(c=>`<label class="ct"><input type="checkbox" value="${c}" data-r="${i}"> ${c}</label>`).join("")}`).join("")}<label class="rg all"><input type="checkbox" value="${ALL_CITIES}" data-all> ${ALL_CITIES}</label></div></details>`}
+function getCities(sel){const b=document.querySelector(sel);if(!b)return [];if(b.querySelector("[data-all]").checked)return [ALL_CITIES];return [...b.querySelectorAll("input[value]:checked")].map(x=>x.value).filter(v=>v!==ALL_CITIES)}
+function setCities(sel,arr){const b=document.querySelector(sel);if(!b)return;const a=(arr||[]).filter(Boolean),all=a.includes(ALL_CITIES);
+  b.querySelectorAll("input[value]").forEach(x=>x.checked=all||a.includes(x.value));syncRegions(b);sumCities(sel)}
+function syncRegions(b){b.querySelectorAll("[data-region]").forEach(r=>{const cs=[...b.querySelectorAll(`[data-r="${r.dataset.region}"]`)];r.checked=cs.every(x=>x.checked)})}
+function sumCities(sel){const b=document.querySelector(sel);if(!b)return;const a=getCities(sel);b.querySelector("summary").textContent=!a.length?"اختر المدن":a.length>3?`${a.slice(0,2).join("، ")} +${a.length-2} مدن`:a.join("، ")}
 function citiesOf(o){return Array.isArray(o.cities)&&o.cities.length?o.cities:(o.city?String(o.city).split(/،\s*/):[])}
-document.addEventListener("change",e=>{const b=e.target.closest(".cityp");if(b)sumCities("#"+b.id)});
+function inCity(o,c){const a=citiesOf(o);return a.includes(c)||a.includes(ALL_CITIES)}
+document.addEventListener("change",e=>{const b=e.target.closest(".cityp");if(!b)return;const t=e.target;
+  if(t.dataset.region!==undefined)b.querySelectorAll(`[data-r="${t.dataset.region}"]`).forEach(x=>x.checked=t.checked);
+  if(t.hasAttribute("data-all"))b.querySelectorAll("input[value]").forEach(x=>x.checked=t.checked);
+  else if(!t.checked)b.querySelector("[data-all]").checked=false;
+  if(!t.hasAttribute("data-all")){const cs=[...b.querySelectorAll("[data-r]")];b.querySelector("[data-all]").checked=cs.every(x=>x.checked)}
+  syncRegions(b);sumCities("#"+b.id)});
 document.addEventListener("click",e=>{document.querySelectorAll(".cityp[open]").forEach(b=>{if(!b.contains(e.target))b.open=false})});
 const ANY_CITY="أي مدينة / عن بُعد";
 let camps=[], myApps={}, ctab="open";
@@ -893,7 +914,7 @@ function openCampForm(){
       <label for="kProduct">المنتج أو الخدمة</label><input id="kProduct" required maxlength="80" placeholder="مثال: عطر ليالي — متجر عبير">
       <div class="two">
         <div><label for="kCat">التخصص</label><select id="kCat">${CATS.map(x=>`<option>${x}</option>`).join("")}</select></div>
-        <div><label for="kCity">المدينة</label><select id="kCity">${[ANY_CITY,...CITIES].map(x=>`<option>${x}</option>`).join("")}</select></div>
+        <div><label for="kCity">المدينة</label><select id="kCity"><option>${ANY_CITY}</option>${cityOpts()}</select></div>
       </div>
       <label>المنصات</label>
       <div class="chk">${PLATFORMS.map(p=>`<label><input type="checkbox" name="kPlat" value="${p}"> ${p}</label>`).join("")}</div>
