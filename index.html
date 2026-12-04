@@ -305,21 +305,17 @@ header .logo img{height:38px}
 <!-- PRICING -->
 <section class="view" id="v-pricing">
   <h2 class="h2">الرسوم</h2>
-  <p class="lead">التصفح مجاني للجميع. التواصل المباشر والنشر والتقديم بعد سداد الرسوم.</p>
+  <p class="lead">التسجيل والتصفح ونشر الحملات والتقديم عليها مجاني. تُدفع الرسوم مع كل إعلان فقط بعد قبول العرض.</p>
   <div class="plans" id="plans"></div>
-  <div class="panel" style="margin-bottom:40px">
-    <strong>حالة حسابك</strong>
-    <p class="meta" id="subState">لا يوجد اشتراك فعّال.</p>
-    <div id="payBox"></div>
-  </div>
+  <div class="panel" style="margin-bottom:40px" hidden><p id="subState"></p><div id="payBox"></div></div>
 </section>
 
 <!-- ADMIN -->
 <section class="view" id="v-admin">
   <h2 class="h2">الإدارة</h2>
   <div class="atabs" role="tablist">
-    <button type="button" data-atab="reqs" class="on">طلبات الاشتراك<span class="n" id="nReqs">0</span></button>
-    <button type="button" data-atab="subs">المشتركون<span class="n" id="nSubs">0</span></button>
+    <button type="button" data-atab="deals" class="on">الصفقات<span class="n" id="nDeals">0</span></button>
+    <span hidden><span id="nReqs"></span><span id="nSubs"></span></span>
     <button type="button" data-atab="members">الأعضاء</button>
     <button type="button" data-atab="bank">بيانات التحويل</button>
   </div>
@@ -342,10 +338,15 @@ header .logo img{height:38px}
       <div><label for="bIban">رقم الآيبان</label><input id="bIban" required dir="ltr" placeholder="SA00 0000 0000 0000 0000 0000"></div>
       <div><label for="bWa">واتساب استقبال الإيصالات</label><input id="bWa" required dir="ltr" inputmode="tel" placeholder="05xxxxxxxx"></div>
     </div>
+    <label for="bFee">رسوم كل إعلان على كل طرف (ريال)</label><input id="bFee" type="number" min="50" step="1" required inputmode="numeric">
     <div style="display:flex;gap:8px;margin-top:12px"><button class="btn teal">حفظ البيانات</button><button class="btn ghost" type="button" id="bankCancel">إلغاء</button></div>
   </form>
   </div>
-  <div data-apanel="reqs">
+  <div data-apanel="deals">
+  <p class="lead">بعد استلام التحويل اضغط «تأكيد الدفع». عند اكتمال دفع الطرفين يُفتح التواصل تلقائياً.</p>
+  <div id="adminDeals" style="padding-bottom:40px"></div>
+  </div>
+  <div data-apanel="reqs" hidden>
   <p class="lead">بعد استلام المبلغ اضغط «تفعيل».</p>
   <div id="adminReqs" style="padding-bottom:40px"></div>
   </div>
@@ -455,9 +456,11 @@ const EMAILJS = { service:"service_smpq8qs", template:"template_ghxhfbi", key:"w
 /* بيانات التحويل البنكي: تُعبّأ من صفحة الإدارة */
 let BANK = { bank:"", holder:"", iban:"", wa:"" };
 /* الباقات: السعر بالريال والمدة بالأيام */
-const PLANS = { "رسوم الدخول":{price:30,days:36500,role:"store",once:true}, "اشتراك شهري":{price:99,days:30,role:"creator"},
+const PLANS = { "رسوم الدخول":{price:50,days:36500,role:"store",once:true}, "اشتراك شهري":{price:50,days:30,role:"creator"},
   "شهري":{price:99,days:30}, "ربع سنوي":{price:249,days:90}, "سنوي":{price:899,days:365} };
 const PLAN_FOR={store:"رسوم الدخول",creator:"اشتراك شهري"};
+let FEE=50;
+function applyFees(){const f=+BANK.feeDeal;FEE=f>=50?Math.round(f):50;try{renderSub()}catch(e){}}
 /* ========================================= */
 
 const app = initializeApp(firebaseConfig);
@@ -537,17 +540,17 @@ async function openProfile(id){
   const pr=+c.price||0;
   const svc=(c.service||"").trim()||"فيديو إعلاني";
   let contactHTML;
-  if(user&&(isSub||isAdmin||user.uid===c.id)){
+  if(user&&(isAdmin||user.uid===c.id)){
     try{
       const d=await getDoc(doc(db,"creators",c.id,"private","contact"));
       const wa=d.exists()?d.data().wa:"";
       contactHTML=wa?`<div class="contacts">${contactBtns(wa)}</div><p class="meta">الاتفاق والدفع بينك وبين صانع المحتوى مباشرة.</p>`:'<p class="meta">لا يوجد رقم تواصل.</p>';
     }catch(e){contactHTML='<p class="meta">تعذّر تحميل بيانات التواصل.</p>'}
   }else{
-    contactHTML=`<div class="contacts"><span class="cbtn wa" style="opacity:.35">${WA_SVG}</span><span class="cbtn call" style="opacity:.35">${CALL_SVG}</span></div>
-      ${user?'<p class="meta" style="margin:.4rem 0 0">للتفعيل <a href="#pricing" style="margin-inline-start:10px;font-weight:700;color:var(--brand)">اضغط هنا</a></p>':'<button class="btn brand" data-auth="store">سجّل كطالب إعلان لفتح التواصل</button>'}`;
+    contactHTML=`<p class="meta" style="margin:.4rem 0 0">التواصل يتم عبر المنصة فقط: انشر حملتك، وعند قبول عرض صانع المحتوى ودفع رسوم الإعلان (${FEE} ريال على كل طرف) يظهر رقمه لك.</p>
+      ${user?(role==="store"?'<button class="btn brand" type="button" data-newcamp>+ انشر حملة</button>':""):'<button class="btn brand" data-auth="store">سجّل كطالب إعلان</button>'}`;
   }
-  const unlocked=user&&(isSub||isAdmin||user.uid===c.id);
+  const unlocked=user&&(isAdmin||user.uid===c.id);
   $("#sheet").innerHTML=`
     <button class="close" data-close aria-label="إغلاق">✕</button>
     <div class="row" style="margin-bottom:6px"><div class="av" style="width:56px;height:56px;font-size:1.1rem;background:${a}">${esc(initials(c.name))}</div>
@@ -558,7 +561,7 @@ async function openProfile(id){
     <strong>الخدمات</strong>
     <div class="pkgs" style="margin-top:8px"><div class="pkg"><span>${esc(svc)}</span><span class="price">${pr?pr+" ريال":"عند التواصل"}</span></div></div>
     <div class="lock" style="${unlocked?"background:var(--teal-soft);border-color:var(--teal)":""}">
-      <strong>${unlocked?"تواصل مباشرة مع صانع المحتوى":"🔒 التواصل المباشر للمشتركين"}</strong>
+      <strong>${unlocked?"تواصل مباشرة مع صانع المحتوى":"🔒 التواصل بعد قبول العرض ودفع الرسوم"}</strong>
       ${contactHTML}
     </div>`;
   $("#modal").classList.add("on");
@@ -568,7 +571,17 @@ function closeModal(){$("#modal").classList.remove("on")}
 
 function updateBanner(){
   const onPricing=location.hash==="#pricing";
-  $("#payBanner").hidden=!(user&&role&&!isSub&&!isAdmin)||!!pending||onPricing;
+  $("#payBanner").hidden=true;
+}
+function feeCard(){
+  return `<div class="panel plan best" style="grid-column:1/-1">
+    <strong>رسوم كل إعلان</strong>
+    <div class="amt">${FEE} <small>ريال على كل طرف</small></div>
+    <ul><li>طالب الإعلان ينشر حملته، وصانع المحتوى يقدّم عرضه — مجاناً</li>
+    <li>عند قبول العرض تُفتح «صفقة» ويدفع كل طرف ${FEE} ريال بالتحويل البنكي</li>
+    <li>بعد تأكيد الإدارة للدفعتين يظهر رقم التواصل للطرفين</li>
+    <li>كل إعلان جديد له رسومه — بدون اشتراك شهري</li></ul>
+    ${user?"":`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn brand" type="button" data-auth="store">سجّل كطالب إعلان</button><button class="btn ghost" type="button" data-auth="creator">سجّل كصانع محتوى</button></div>`}</div>`;
 }
 function planCard(r){
   const name=PLAN_FOR[r], p=PLANS[name], mine=user&&role===r;
@@ -583,9 +596,9 @@ function planCard(r){
     <ul>${feats.map(f=>`<li>${f}</li>`).join("")}</ul>${btn}</div>`;
 }
 function renderSub(){
-  $("#subTag").hidden=!isSub;
+  $("#subTag").hidden=true;
   const r0=curRole();
-  $("#plans").innerHTML=(r0==="creator"?["creator"]:r0==="store"?["store"]:["store","creator"]).map(planCard).join("");
+  $("#plans").innerHTML=feeCard();
   updateBanner();
   $("#payBanner").innerHTML=`حسابك غير مفعّل — تقدر تتصفح فقط. للتفعيل <a href="#pricing" style="margin-inline-start:10px">اضغط هنا</a>`;
   const fmt=d=>d?d.toLocaleDateString("ar-SA-u-ca-gregory",{year:"numeric",month:"long",day:"numeric"}):"";
@@ -643,14 +656,15 @@ async function loadMine(){
 
 async function loadBank(){
   try{const d=await getDoc(doc(db,"settings","payment"));if(d.exists())BANK={...BANK,...d.data()}}catch(e){}
-  if($("#bBank")){$("#bBank").value=BANK.bank||"";$("#bHolder").value=BANK.holder||"";$("#bIban").value=BANK.iban||"";$("#bWa").value=BANK.wa||""}
+  applyFees();
+  if($("#bBank")){$("#bBank").value=BANK.bank||"";$("#bHolder").value=BANK.holder||"";$("#bIban").value=BANK.iban||"";$("#bWa").value=BANK.wa||"";$("#bFee").value=FEE}
   renderBankView();
 }
 function renderBankView(edit){
   const has=!!BANK.iban, ed=edit||!has;
   $("#bankForm").hidden=!ed; $("#bankView").hidden=ed;
   $("#bankCancel").hidden=!has;
-  $("#bankSummary").innerHTML=has?`<div class="r"><span>البنك</span><span>${esc(BANK.bank)}</span></div><div class="r"><span>اسم صاحب الحساب</span><span>${esc(BANK.holder)}</span></div><div class="r"><span>الآيبان</span><code>${esc(BANK.iban)}</code></div><div class="r"><span>واتساب الإيصالات</span><code>${esc(BANK.wa)}</code></div>`:"";
+  $("#bankSummary").innerHTML=has?`<div class="r"><span>رسوم كل إعلان</span><span>${FEE} ريال على كل طرف</span></div><div class="r"><span>البنك</span><span>${esc(BANK.bank)}</span></div><div class="r"><span>اسم صاحب الحساب</span><span>${esc(BANK.holder)}</span></div><div class="r"><span>الآيبان</span><code>${esc(BANK.iban)}</code></div><div class="r"><span>واتساب الإيصالات</span><code>${esc(BANK.wa)}</code></div>`:"";
 }
 function payHTML(plan){
   if(!BANK.iban)return '<p class="meta">بيانات التحويل غير متوفرة حالياً — تواصل مع الإدارة.</p>';
@@ -699,6 +713,7 @@ async function loadAdmin(){
   if(!isAdmin)return;
   await loadBank();
   loadMembers().catch(e=>console.error(e));
+  loadDeals().catch(e=>{console.error(e);$("#adminDeals").innerHTML=`<div class="panel meta">${arErr(e)}</div>`});
   const reqs=await getDocs(collection(db,"subRequests"));
   $("#nReqs").textContent=reqs.size;
   $("#adminReqs").innerHTML=reqs.empty?'<div class="panel meta">لا توجد طلبات.</div>':reqs.docs.map(d=>{const r=d.data();return `<div class="job"><div class="top"><div><strong>${esc(nameOf(d.id)||r.email)}</strong>${roleTag((PLANS[r.plan]||{}).role,noOf(d.id))}<div class="meta">${esc(r.email)} · الباقة: ${esc(r.plan)} · ${(PLANS[r.plan]||{}).price||"—"} ريال</div></div>
@@ -730,7 +745,7 @@ function storeCard(s,preview){
     ${site||insta?`<div class="slinks">${site?`<a href="${esc(site)}" target="_blank" rel="noopener">الموقع / الحساب</a>`:""}${insta?`<a href="${esc(insta)}" target="_blank" rel="noopener">الحساب</a>`:""}</div>`:""}
     <div class="row" style="justify-content:space-between"><span class="pill">${open?`${open} حملة مفتوحة`:"لا توجد حملات مفتوحة"}</span>
       ${preview?"":`<button class="btn ghost" type="button" data-storecamps="${esc(s.id)}">حملاته</button>`}</div>
-    ${preview||!(user&&(isSub||isAdmin)&&role!=="store")?"":`<div id="stc-${esc(s.id)}"><button class="btn teal" type="button" data-storecontact="${esc(s.id)}" data-box="stc-${esc(s.id)}">تواصل</button></div>`}
+
   </article>`;
 }
 function renderStores(){
@@ -743,6 +758,7 @@ $("#stForm").addEventListener("input",()=>{if(!myStore)renderStPreview()});
 $("#stForm").addEventListener("submit",async e=>{
   e.preventDefault();
   if(!(user&&role==="store"))return;
+  if(hasContact($("#sBio").value+" "+$("#sName").value)){toast(NO_CONTACT);return}
   const data={name:$("#sName").value.trim(),cat:$("#sCat").value,city:$("#sCity").value,site:safeUrl($("#sSite").value.trim()),insta:"",bio:$("#sBio").value.trim().slice(0,400),updatedAt:serverTimestamp()};
   try{await setDoc(doc(db,"stores",user.uid),data);await setDoc(doc(db,"stores",user.uid,"private","contact"),{wa:$("#sWa").value.trim()});myStore={id:user.uid,...data};renderStPreview();loadStores();toast("تم نشر ملفك")}catch(err){toast(arErr(err))}
 });
@@ -807,7 +823,7 @@ function campCard(c){
       ${st==="open"?`<button class="btn ghost" type="button" data-closecamp="${esc(c.id)}">إغلاق التقديم</button>`:""}
       <button class="trash" type="button" data-delcamp="${esc(c.id)}" aria-label="حذف الحملة">${trashSvg}</button>`;
   }else if(app){
-    actions=app.status==="accepted"?`<span class="pill" style="background:#E3F6EA;color:#17733B">تم قبولك ✓</span><span id="sc-${esc(c.id)}"><button class="btn teal" type="button" data-storecontact="${esc(c.owner)}" data-box="sc-${esc(c.id)}">تواصل مع صاحب الحملة</button></span>`:app.status==="rejected"?`<div class="rejbox"><span class="pill" style="background:#F4E4E0;color:#A0381C">تم رفض عرضك</span>${app.reason?`<p style="margin:.4rem 0 0"><b>السبب:</b> ${esc(app.reason)}</p>`:""}</div>`:'<span class="pill">تقدّمت — قيد المراجعة</span>';
+    actions=app.status==="accepted"?`<span class="pill" style="background:#E3F6EA;color:#17733B">تم قبولك ✓</span><button class="btn teal" type="button" data-deal="${esc(c.id)}_${esc(user.uid)}">الصفقة والدفع</button>`:app.status==="rejected"?`<div class="rejbox"><span class="pill" style="background:#F4E4E0;color:#A0381C">تم رفض عرضك</span>${app.reason?`<p style="margin:.4rem 0 0"><b>السبب:</b> ${esc(app.reason)}</p>`:""}</div>`:'<span class="pill">تقدّمت — قيد المراجعة</span>';
   }else if(st==="open"){
     if(!user)actions='<button class="btn brand" type="button" data-auth-creator>سجّل كصانع محتوى للتقديم</button>';
     else if(role==="creator")actions=`<button class="btn brand" type="button" data-apply="${esc(c.id)}">قدّم عرضك</button>`;
@@ -891,6 +907,7 @@ async function submitCamp(e){
   const bmin=+$("#kBmin").value, bmax=0;
   const ap=$("#kApply").value;
   if(!plats.length){$("#kErr").textContent="اختر منصة واحدة على الأقل";return}
+  if(hasContact($("#kDesc").value+" "+$("#kTitle").value+" "+$("#kProduct").value)){$("#kErr").textContent=NO_CONTACT;return}
   const data={owner:user.uid,title:$("#kTitle").value.trim(),product:$("#kProduct").value.trim(),cat:$("#kCat").value,city:$("#kCity").value,
     platforms:plats,ctype:$("#kType").value,dur:$("#kDur").value,qty:+$("#kQty").value||1,pack:$("#kPack").value,creators:Math.max(1,+$("#kCreators").value||1),ships:$("#kShip").checked,
     budgetMin:bmin,budgetMax:bmax,applyBy:Timestamp.fromDate(new Date(ap+"T23:59:59")),
@@ -901,7 +918,7 @@ async function submitCamp(e){
 
 function openApply(cid){
   const c=camps.find(x=>x.id===cid);if(!c)return;
-  if(!isSub){toast("حسابك غير مفعّل");go("pricing");return}
+
   if(!myCreator){toast("أنشئ ملفك كصانع محتوى أولاً");location.hash="dashboard";return}
   $("#sheet").innerHTML=`
     <button class="close" data-close aria-label="إغلاق">✕</button>
@@ -918,6 +935,7 @@ function openApply(cid){
 
 async function submitApply(e){
   e.preventDefault();
+  if(hasContact($("#aMsg").value)){$("#apErr").textContent=NO_CONTACT;return}
   const cid=e.target.dataset.cid;
   try{
     await setDoc(doc(db,"campaigns",cid,"applications",user.uid),{creator:user.uid,email:user.email||"",name:myCreator.name,cat:myCreator.cat,city:myCreator.city,
@@ -939,11 +957,84 @@ async function openApps(cid){
       ${a.msg?`<p style="margin:.4rem 0;white-space:pre-line">${esc(a.msg)}</p>`:""}
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center" id="ap-${esc(a.id)}">
         ${creators.find(x=>x.id===a.id)?`<button class="btn ghost" type="button" data-open="${esc(a.id)}">عرض الملف</button>`:""}
-        ${a.status==="rejected"?`<span class="pill" style="background:#F4E4E0;color:#A0381C">مرفوض${a.reason?": "+esc(a.reason):""}</span>`:a.status==="accepted"?`<button class="btn teal" type="button" data-wa="${esc(a.id)}">تواصل</button>`:`<button class="btn brand" type="button" data-accept="${esc(cid)}|${esc(a.id)}">قبول</button><button class="btn ghost" type="button" data-rejapp="${esc(cid)}|${esc(a.id)}">رفض</button>`}
+        ${a.status==="rejected"?`<span class="pill" style="background:#F4E4E0;color:#A0381C">مرفوض${a.reason?": "+esc(a.reason):""}</span>`:a.status==="accepted"?`<button class="btn teal" type="button" data-deal="${esc(cid)}_${esc(a.id)}">الصفقة والدفع</button>`:`<button class="btn brand" type="button" data-accept="${esc(cid)}|${esc(a.id)}">قبول</button><button class="btn ghost" type="button" data-rejapp="${esc(cid)}|${esc(a.id)}">رفض</button>`}
       </div></div>`).join(""):'<div class="panel meta">لا يوجد متقدمون بعد.</div>';
   }catch(err){$("#appsList").textContent=arErr(err)}
 }
 
+const NO_CONTACT="ممنوع كتابة رقم جوال أو إيميل أو رابط واتساب — التواصل يتم عبر المنصة بعد دفع الرسوم.";
+function hasContact(t){
+  t=String(t||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+  const d=t.replace(/[\s\-\.()]/g,"");
+  return /\d{8,}/.test(d)||/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(t)||/wa\.me|whatsapp|واتس|t\.me\//i.test(t);
+}
+async function ensureDeal(cid,uid){
+  const id=cid+"_"+uid, ref=doc(db,"deals",id);
+  let ex=false;try{ex=(await getDoc(ref)).exists()}catch(e){}
+  if(!ex){const c=camps.find(x=>x.id===cid)||{};
+    await setDoc(ref,{cid,title:c.title||"",store:user.uid,creator:uid,storeName:(myStore&&myStore.name)||nameOf(user.uid)||"",creatorName:nameOf(uid)||"",
+      fee:FEE,storePaid:false,creatorPaid:false,storeReq:false,creatorReq:false,createdAt:serverTimestamp()});}
+  return id;
+}
+async function openDeal(id){
+  $("#sheet").innerHTML=`<button class="close" data-close aria-label="إغلاق">✕</button><div id="dealBox" class="meta">جاري التحميل…</div>`;
+  $("#modal").classList.add("on");
+  let d;try{const s=await getDoc(doc(db,"deals",id));if(!s.exists()){$("#dealBox").textContent="الصفقة غير موجودة بعد — انتظر حتى يفتحها طالب الإعلان.";return}d=s.data()}
+  catch(err){$("#dealBox").textContent=arErr(err);return}
+  const side=isAdmin?"admin":d.store===user.uid?"store":"creator";
+  const st=(paid,req)=>paid?'<span class="pill" style="background:#E3F6EA;color:#17733B">مدفوع ✓</span>':req?'<span class="pill">بانتظار تأكيد الإدارة</span>':'<span class="pill" style="background:#F4E4E0;color:#A0381C">لم يدفع</span>';
+  const myPaid=side==="store"?d.storePaid:d.creatorPaid, myReq=side==="store"?d.storeReq:d.creatorReq;
+  const both=d.storePaid&&d.creatorPaid;
+  let body="";
+  if(both){
+    const c=d.contacts||{}, other=side==="store"?c.creatorWa:c.storeWa;
+    body=side==="admin"?`<p class="meta">طالب الإعلان: ${esc(c.storeWa||"—")} · صانع المحتوى: ${esc(c.creatorWa||"—")}</p>`
+      :other?`<strong>تواصل مع ${side==="store"?"صانع المحتوى":"طالب الإعلان"}</strong><div class="contacts" style="margin-top:8px">${contactBtns(other)}</div>`
+      :'<p class="meta">تم الدفع ✓ — جاري تجهيز بيانات التواصل من الإدارة.</p>';
+  }else if(side!=="admin"){
+    body=myPaid?'<p class="meta">تم تأكيد دفعتك ✓ — بانتظار دفع الطرف الآخر.</p>'
+      :`${payHTMLDeal(d)}${myReq?'<p class="meta" style="margin-top:8px">أبلغت بالتحويل — بانتظار تأكيد الإدارة.</p>':`<button class="btn brand block" type="button" data-dealpaid="${esc(id)}" data-side="${side}" style="margin-top:10px">حوّلت المبلغ ✓</button>`}`;
+  }
+  $("#dealBox").className="";
+  $("#dealBox").innerHTML=`<h3 style="margin-top:0">صفقة: ${esc(d.title)}</h3>
+    <p class="meta">رسوم الإعلان ${esc(d.fee)} ريال على كل طرف. يظهر رقم التواصل للطرفين بعد تأكيد الدفعتين.</p>
+    <div class="kv" style="margin:10px 0"><div><span>طالب الإعلان</span><b>${esc(d.storeName||"—")}</b> ${st(d.storePaid,d.storeReq)}</div><div><span>صانع المحتوى</span><b>${esc(d.creatorName||"—")}</b> ${st(d.creatorPaid,d.creatorReq)}</div></div>
+    ${body}`;
+}
+function payHTMLDeal(d){
+  if(!BANK.iban)return '<p class="meta">بيانات التحويل غير متوفرة حالياً — تواصل مع الإدارة.</p>';
+  const wa=String(BANK.wa).replace(/\D/g,"").replace(/^05/,"9665");
+  const msg=`إيصال رسوم إعلان «${d.title}» — ${d.fee} ريال — ${user.email||""}`;
+  return `<div class="bank"><div class="r"><span>المبلغ</span><b>${esc(d.fee)} ريال</b></div>
+    <div class="r"><span>البنك</span><span>${esc(BANK.bank)}</span></div>
+    <div class="r"><span>اسم صاحب الحساب</span><span>${esc(BANK.holder)}</span></div>
+    <div class="r"><span>الآيبان</span><code>${esc(BANK.iban)}</code></div>
+    <button class="btn ghost" type="button" data-copyiban style="margin-top:8px">نسخ الآيبان</button>
+    <a class="contact wa" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="margin-top:8px">أرسل الإيصال على واتساب</a></div>`;
+}
+async function loadDeals(){
+  const snap=await getDocs(collection(db,"deals"));
+  const L=snap.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0));
+  const wait=L.filter(d=>(d.storeReq&&!d.storePaid)||(d.creatorReq&&!d.creatorPaid)).length;
+  $("#nDeals").textContent=wait;
+  const b=(id,k,paid,req,lbl)=>paid?`<span class="pill" style="background:#E3F6EA;color:#17733B">${lbl}: مدفوع ✓</span>`:`<button class="btn ${req?"brand":"ghost"}" type="button" data-confirmpay="${esc(id)}" data-k="${k}">${req?"🔔 ":""}تأكيد دفع ${lbl}</button>`;
+  $("#adminDeals").innerHTML=L.length?L.map(d=>`<div class="job"><div class="top"><div><strong>${esc(d.title)}</strong>
+    <div class="meta">${esc(d.storeName)} ← ${esc(d.creatorName)} · ${esc(d.fee)} ريال لكل طرف</div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${b(d.id,"storePaid",d.storePaid,d.storeReq,"طالب الإعلان")}${b(d.id,"creatorPaid",d.creatorPaid,d.creatorReq,"صانع المحتوى")}
+    <button class="btn ghost" type="button" data-deal="${esc(d.id)}">التفاصيل</button></div></div></div>`).join(""):'<div class="panel meta">لا توجد صفقات بعد.</div>';
+}
+async function confirmPay(id,k){
+  const ref=doc(db,"deals",id);const s=await getDoc(ref);if(!s.exists())return;const d=s.data();
+  const upd={[k]:true};
+  const sp=k==="storePaid"||d.storePaid, cp=k==="creatorPaid"||d.creatorPaid;
+  if(sp&&cp){
+    const g=async p=>{try{const x=await getDoc(doc(db,...p));return x.exists()?x.data().wa||"":""}catch(e){return ""}};
+    upd.contacts={storeWa:await g(["stores",d.store,"private","contact"]),creatorWa:await g(["creators",d.creator,"private","contact"])};
+    upd.openedAt=serverTimestamp();
+  }
+  await setDoc(ref,upd,{merge:true});
+  toast(sp&&cp?"اكتمل الدفع — فُتح التواصل للطرفين":"تم تأكيد الدفع");loadDeals();
+}
 async function showWa(uid){
   const box=$("#ap-"+uid);if(!box)return;
   try{const d=await getDoc(doc(db,"creators",uid,"private","contact"));const wa=d.exists()?d.data().wa:"";
@@ -962,7 +1053,7 @@ async function notifyEmail(cid,uid,status,reason){
     if(!ad.email){toast("هذا العرض قديم وليس فيه إيميل صانع المحتوى — الإشعار داخل المنصة فقط");return null}
     const title=c?c.title:"";
     const params=status==="accepted"
-      ?{subject:"تم قبول عرضك في صدى ✓",message:`يسعدنا إبلاغك أن صاحب الحملة «${title}» قبل عرضك.\nادخل منصة صدى للتواصل معه مباشرة.`}
+      ?{subject:"تم قبول عرضك في صدى ✓",message:`يسعدنا إبلاغك أن صاحب الحملة «${title}» قبل عرضك.\nادخل منصة صدى وافتح «الصفقة والدفع» من الحملة: ادفع رسوم الإعلان (${FEE} ريال)، وبعد تأكيد دفع الطرفين يظهر لك رقم صاحب الحملة.`}
       :{subject:"تحديث على عرضك في صدى",message:`نأسف لإبلاغك بأنه تم رفض عرضك على الحملة «${title}».\nالسبب: ${reason||"—"}\n\nتقدر تقدّم على حملات أخرى من المنصة.`};
     const r=await fetch("https://api.emailjs.com/api/v1.0/email/send",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({service_id:EMAILJS.service,template_id:EMAILJS.template,user_id:EMAILJS.key,
@@ -983,7 +1074,7 @@ window.addEventListener("pageshow",()=>{clearCF();renderCamps()});
 document.addEventListener("click",e=>{if(e.target.closest("[data-clearcf]")){clearCF();renderCamps()}});
 $("#newCamp").onclick=()=>{
   if(!user){authMode="signup";authRole="store";openAuth();return}
-  if(!(isSub||isAdmin)){toast("نشر الحملات متاح للمشتركين");location.hash="pricing";return}
+  if(!(user&&(role==="store"||isAdmin))){toast("نشر الحملات لطالبي الإعلان");return}
   openCampForm();
 };
 document.addEventListener("click",async e=>{
@@ -997,7 +1088,8 @@ document.addEventListener("click",async e=>{
     if(!dc.classList.contains("sure")){dc.classList.add("sure");dc.textContent="تأكيد الحذف";setTimeout(()=>{if(dc.isConnected){dc.classList.remove("sure");dc.innerHTML=trashSvg}},4000);return}
     dc.disabled=true;try{await deleteCampaign(dc.dataset.delcamp);toast("تم حذف الحملة");loadCamps()}catch(err){toast(arErr(err));dc.disabled=false}return}
   const acc=t.closest("[data-accept]"); if(acc){const [cid,uid]=acc.dataset.accept.split("|");
-    try{await setDoc(doc(db,"campaigns",cid,"applications",uid),{status:"accepted"},{merge:true});showWa(uid);
+    try{await setDoc(doc(db,"campaigns",cid,"applications",uid),{status:"accepted"},{merge:true});
+      const did=await ensureDeal(cid,uid);const bx=$("#ap-"+uid);if(bx){const ab=bx.querySelector("[data-accept]");if(ab)ab.outerHTML=`<button class="btn teal" type="button" data-deal="${did}">الصفقة والدفع</button>`;const rj=bx.querySelector("[data-rejapp]");if(rj)rj.remove()}
       const sent=await notifyEmail(cid,uid,"accepted");if(sent)toast("تم القبول وإرسال إيميل لصانع المحتوى")}catch(err){toast(arErr(err))}return}
   const rja=t.closest("[data-rejapp]"); if(rja){const [cid,uid]=rja.dataset.rejapp.split("|");const b=$("#ap-"+uid);if(!b)return;
     b.innerHTML=`<div style="width:100%">
@@ -1194,6 +1286,10 @@ document.addEventListener("click",async e=>{
   if(t.closest("#whoTag")){go(isAdmin?"admin":"dashboard");return}
   const gt=t.closest("[data-gotab]"); if(gt){ownerFilter="";ctab=gt.dataset.gotab;if(ctab==="applied")markDecisionsSeen();document.querySelectorAll("[data-ctab]").forEach(x=>x.classList.toggle("on",x.dataset.ctab===ctab));go("campaigns");renderCamps();return}
   if(t.closest("[data-newcamp]")){$("#newCamp").click();return}
+  const dl=t.closest("[data-deal]"); if(dl){if(!user){openAuth();return}openDeal(dl.dataset.deal);return}
+  const dp=t.closest("[data-dealpaid]"); if(dp){const k=dp.dataset.side==="store"?"storeReq":"creatorReq";dp.disabled=true;
+    try{await setDoc(doc(db,"deals",dp.dataset.dealpaid),{[k]:true},{merge:true});toast("تم إبلاغ الإدارة بالتحويل");openDeal(dp.dataset.dealpaid)}catch(err){toast(arErr(err));dp.disabled=false}return}
+  const cfp=t.closest("[data-confirmpay]"); if(cfp){cfp.disabled=true;try{await confirmPay(cfp.dataset.confirmpay,cfp.dataset.k)}catch(err){toast(arErr(err));cfp.disabled=false}return}
   const scn=t.closest("[data-storecontact]"); if(scn){
     try{const d=await getDoc(doc(db,"stores",scn.dataset.storecontact,"private","contact"));const box=document.getElementById(scn.dataset.box);
       if(box)box.innerHTML=contactBtns(d.exists()?d.data().wa:"")}catch(err){toast(arErr(err))}
@@ -1247,8 +1343,8 @@ document.addEventListener("click",async e=>{
 
 $("#bankForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  const data={bank:$("#bBank").value.trim(),holder:$("#bHolder").value.trim(),iban:$("#bIban").value.trim().toUpperCase(),wa:$("#bWa").value.trim()};
-  try{await setDoc(doc(db,"settings","payment"),data);BANK=data;renderSub();renderBankView();toast("تم حفظ بيانات التحويل")}catch(err){toast(arErr(err))}
+  const data={bank:$("#bBank").value.trim(),holder:$("#bHolder").value.trim(),iban:$("#bIban").value.trim().toUpperCase(),wa:$("#bWa").value.trim(),feeDeal:Math.max(50,Math.round(+$("#bFee").value||50))};
+  try{await setDoc(doc(db,"settings","payment"),data);BANK=data;applyFees();renderBankView();toast("تم حفظ بيانات التحويل")}catch(err){toast(arErr(err))}
 });
 $("#bankEditBtn").onclick=()=>renderBankView(true);
 $("#bankCancel").onclick=()=>{loadBank()};
@@ -1261,6 +1357,7 @@ $("#crForm").addEventListener("input",()=>{if(!myCreator)renderPreview()});
 $("#crForm").addEventListener("submit",async e=>{
   e.preventDefault();
   if(!(user&&role==="creator"))return;
+  if(hasContact($("#cBio").value+" "+$("#cName").value+" "+$("#cService").value+" "+$("#cGender").value)){toast(NO_CONTACT);return}
   const links=$("#cLinks").value.split("\n").map(s=>s.trim()).filter(s=>/^https?:\/\//.test(s)).slice(0,10);
   const data={name:$("#cName").value.trim(),city:$("#cCity").value,cat:$("#cCat").value,gender:$("#cGender").value.trim().slice(0,30),price:+$("#cPrice").value||0,service:$("#cService").value.trim().slice(0,60),mode:$("#cMode").value,bio:$("#cBio").value.trim().slice(0,400),links,avail:!!dashAvail,updatedAt:serverTimestamp()};
   try{
