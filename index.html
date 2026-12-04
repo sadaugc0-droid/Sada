@@ -268,10 +268,10 @@ header .logo img{height:38px}
 
   <div class="filters">
     <input class="q" id="fQ" placeholder="اسم صانع المحتوى">
-    <select id="fCity"><option value="">كل المدن</option></select>
-    <select id="fPrice"><option value="">كل الأسعار</option><option value="eco">اقتصادي (300 – 1500)</option><option value="mid">متوسط (2000 – 4000)</option><option value="pro">احترافي (5000 – 50000)</option></select>
-    <select id="fMode" aria-label="الإعلان"><option value="">الإعلان: الكل</option><option value="حضوري">حضوري</option><option value="عن بعد">عن بعد</option></select>
-    <select id="fAvail"><option value="">الكل</option><option value="1">متاح فقط</option></select>
+    <select id="fCity"><option value="">المدينة</option></select>
+    <select id="fPrice"><option value="">الأسعار</option><option value="eco">اقتصادي (300 – 1500)</option><option value="mid">متوسط (2000 – 4000)</option><option value="pro">احترافي (5000 – 50000)</option></select>
+    <select id="fMode" aria-label="الإعلان"><option value="">الإعلان</option><option value="حضوري">حضوري</option><option value="عن بعد">عن بعد</option></select>
+    <select id="fAvail"><option value="">التوفر</option><option value="1">متاح فقط</option></select>
   </div>
   <div class="reel-wrap" id="reelWrap" hidden>
     <div class="reel-title">معرض صُنّاع المحتوى</div>
@@ -288,11 +288,11 @@ header .logo img{height:38px}
   </div>
   <div class="seg" style="max-width:540px"><button type="button" data-ctab="open" class="on">الحملات المفتوحة</button><button type="button" data-ctab="mine" id="tabMine" hidden>حملاتي</button><button type="button" data-ctab="applied" id="tabApplied" hidden>العروض المقدمة <span class="n badge" id="appliedBadge" hidden>0</span></button></div>
   <div class="filters cfilters">
-    <select id="cfCat" aria-label="التخصص"><option value="">كل التخصصات</option></select>
-    <select id="cfCity" aria-label="المدينة"><option value="">كل المدن</option></select>
-    <details class="msel" id="cfPlatBox"><summary id="cfPlatSum">كل المنصات</summary><div class="msel-list" id="cfPlat"></div></details>
-    <select id="cfBudget" aria-label="الباقة"><option value="">كل الباقات</option></select>
-    <select id="cfCount" aria-label="عدد المعلنين"><option value="">عدد المعلنين: الكل</option><option value="1">معلن واحد</option><option value="2-5">2 – 5</option><option value="6-10">6 – 10</option><option value="11+">أكثر من 10</option></select>
+    <select id="cfCat" aria-label="التخصص"><option value="">التخصص</option></select>
+    <select id="cfCity" aria-label="المدينة"><option value="">المدينة</option></select>
+    <details class="msel" id="cfPlatBox"><summary id="cfPlatSum">المنصات</summary><div class="msel-list" id="cfPlat"></div></details>
+    <select id="cfBudget" aria-label="الباقة"><option value="">الباقات</option></select>
+    <select id="cfCount" aria-label="عدد المعلنين"><option value="">عدد المعلنين</option><option value="1">معلن واحد</option><option value="2-5">2 – 5</option><option value="6-10">6 – 10</option><option value="11+">أكثر من 10</option></select>
   </div>
   <div id="ownerBanner"></div>
   <div id="campList" class="camp-grid"><div class="empty">جاري التحميل…</div></div>
@@ -304,8 +304,8 @@ header .logo img{height:38px}
   <p class="lead">أفراد وجهات وأنشطة تجارية تبحث عن صنّاع محتوى. تصفّح حملاتهم وتقدّم عليها.</p>
   <div class="filters sfilters">
     <input class="q" id="sfQ" placeholder="ابحث بالاسم…" aria-label="بحث">
-    <select id="sfCat" aria-label="التخصص"><option value="">كل التخصصات</option></select>
-    <select id="sfCity" aria-label="المدينة"><option value="">كل المدن</option></select>
+    <select id="sfCat" aria-label="التخصص"><option value="">التخصص</option></select>
+    <select id="sfCity" aria-label="المدينة"><option value="">المدينة</option></select>
   </div>
   <div class="grid" id="storeGrid"><div class="empty">جاري التحميل…</div></div>
 </section>
@@ -377,10 +377,10 @@ header .logo img{height:38px}
     <form class="panel" id="stForm">
       <div class="two">
         <div><label for="sName">الاسم أو اسم الجهة</label><input id="sName" required maxlength="60"></div>
-        <div><label for="sCat">التخصص</label><select id="sCat"></select></div>
+        <div><label for="sCat">التخصص</label><input id="sCat" list="storeCats" maxlength="40" placeholder="مثال: معلن تجاري"><datalist id="storeCats"></datalist></div>
       </div>
       <div class="two">
-        <div><label for="sCity">المدينة</label><select id="sCity"></select></div>
+        <div><label>المدن</label><div id="sCityW"></div></div>
         <div><label for="sWa">رقم الجوال</label><input id="sWa" required dir="ltr" inputmode="tel" placeholder="05xxxxxxxx"></div>
       </div>
       <div class="two">
@@ -399,7 +399,7 @@ header .logo img{height:38px}
     <form class="panel" id="crForm">
       <div class="two">
         <div><label>الاسم</label><input id="cName" required></div>
-        <div><label>المدينة</label><select id="cCity"></select></div>
+        <div><label>المدن</label><div id="cCityW"></div></div>
       </div>
       <div class="two">
         <div><label>التخصص</label><select id="cCat"></select></div>
@@ -477,7 +477,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 const STORE_CATS=["معلن تجاري","معلن عقاري تجاري","مصور احترافي","مصور درونز"];
-const CATS=["عقارات","عود وعطور","تقنية","مطاعم ومقاهي","رياضة","ديكور وتصميم","سفر وسياحة","هدايا","عناية وتجميل","أخرى"];
+const CATS=["عقارات","عود وعطور","تقنية","مطاعم ومقاهي","رياضة","ديكور وتصميم","سفر وسياحة","هدايا","عناية وتجميل","معلن تجاري عقاري","معلن تجاري","مصور جوي","مصور محترف","أخرى"];
 const CITIES=["الرياض","جدة","مكة","المدينة","الدمام","الخبر","أبها","تبوك","الطائف"];
 const COLORS=[["#1D507F","#6FA0CC"]];
 
@@ -501,7 +501,7 @@ function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clea
 const fill=(sel,arr)=>sel.insertAdjacentHTML("beforeend",arr.map(x=>`<option>${x}</option>`).join(""));
 const arErr=e=>({"auth/email-already-in-use":"البريد مسجّل مسبقاً — جرّب الدخول","auth/invalid-email":"البريد غير صحيح","auth/weak-password":"كلمة المرور قصيرة (6 أحرف على الأقل)","auth/invalid-credential":"البريد أو كلمة المرور غير صحيحة","auth/too-many-requests":"محاولات كثيرة، حاول لاحقاً","permission-denied":"ليست لديك صلاحية لهذا الإجراء"}[e.code]||("حدث خطأ: "+(e.code||e.message)));
 
-fill($("#fCity"),CITIES);fill($("#cCat"),CATS);fill($("#cCity"),CITIES);
+fill($("#fCity"),CITIES);fill($("#cCat"),CATS);
 
 
 const playSvg='<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
@@ -533,7 +533,7 @@ async function loadCreators(){
 function render(){
   const q=$("#fQ").value.trim(),city=$("#fCity").value,p=$("#fPrice").value,av=$("#fAvail").value,md=$("#fMode").value;
   const list=creators.filter(c=>
-    (!activeCat||c.cat===activeCat)&&(!city||c.city===city)&&(!av||c.avail)&&
+    (!activeCat||c.cat===activeCat)&&(!city||citiesOf(c).includes(city))&&(!av||c.avail)&&
     (!p||(p==="eco"&&c.price>=300&&c.price<=1500)||(p==="mid"&&c.price>=2000&&c.price<=4000)||(p==="pro"&&c.price>=5000&&c.price<=50000))&&
     (!md||!c.mode||c.mode==="الاثنين"||c.mode===md)&&
     (!q||(c.name||"").toLowerCase().includes(q.toLowerCase())));
@@ -635,18 +635,18 @@ function renderDash(){
   if(st)renderStPreview();
 }
 function renderStPreview(){
-  const s=myStore||{id:"x",name:$("#sName").value||"اسمك أو اسم الجهة",cat:$("#sCat").value,city:$("#sCity").value,bio:$("#sBio").value,site:$("#sSite").value};
+  const s=myStore||{id:"x",name:$("#sName").value||"اسمك أو اسم الجهة",cat:$("#sCat").value,city:getCities("#sCity").join("، "),bio:$("#sBio").value,site:$("#sSite").value};
   $("#stPreview").innerHTML=storeCard(s,true);
 }
 function renderPreview(){
-  const c=myCreator||{id:"x",name:$("#cName").value||"اسمك",city:$("#cCity").value,cat:$("#cCat").value,price:$("#cPrice").value||"—",links:[]};
+  const c=myCreator||{id:"x",name:$("#cName").value||"اسمك",city:getCities("#cCity").join("، "),cat:$("#cCat").value,price:$("#cPrice").value||"—",links:[]};
   $("#preview").innerHTML=cardHTML({...c,avail:dashAvail});
 }
 async function loadMine(){
   myCreator=null; myStore=null;
   if(user&&role==="store"){
     try{const d=await getDoc(doc(db,"stores",user.uid));
-      if(d.exists()){myStore={id:d.id,...d.data()};$("#sName").value=myStore.name||"";$("#sCat").value=STORE_CATS.includes(myStore.cat)?myStore.cat:STORE_CATS[0];$("#sCity").value=myStore.city||CITIES[0];
+      if(d.exists()){myStore={id:d.id,...d.data()};$("#sName").value=myStore.name||"";$("#sCat").value=myStore.cat||"";setCities("#sCity",citiesOf(myStore));
         $("#sSite").value=myStore.site||myStore.insta||"";
         try{const p=await getDoc(doc(db,"stores",user.uid,"private","contact"));if(p.exists())$("#sWa").value=p.data().wa||""}catch(e){}$("#sBio").value=myStore.bio||""}}catch(e){}
     return;
@@ -655,7 +655,7 @@ async function loadMine(){
   const d=await getDoc(doc(db,"creators",user.uid));
   if(d.exists()){
     myCreator={id:d.id,...d.data()};
-    $("#cName").value=myCreator.name||"";$("#cCity").value=myCreator.city||CITIES[0];$("#cCat").value=myCreator.cat||CATS[0];
+    $("#cName").value=myCreator.name||"";setCities("#cCity",citiesOf(myCreator));$("#cCat").value=myCreator.cat||CATS[0];
     $("#cGender").value=myCreator.gender||"";$("#cPrice").value=myCreator.price||"";$("#cService").value=myCreator.service||"";$("#cMode").value=myCreator.mode||"الاثنين";$("#cBio").value=myCreator.bio||"";
     $("#cLinks").value=(myCreator.links||[]).join("\n");dashAvail=myCreator.avail?1:0;renderWorks();
     document.querySelectorAll("#availToggle button").forEach(b=>b.classList.toggle("on",+b.dataset.a===dashAvail));
@@ -737,11 +737,13 @@ async function loadAdmin(){
 }
 
 /* ---------- stores ---------- */
-fill($("#sfCat"),STORE_CATS);fill($("#sfCity"),CITIES);fill($("#sCat"),STORE_CATS);fill($("#sCity"),CITIES);
+fill($("#sfCat"),STORE_CATS);fill($("#sfCity"),CITIES);$("#storeCats").innerHTML=STORE_CATS.map(x=>`<option value="${x}">`).join("");$("#sCityW").innerHTML=cityBox("sCity");$("#cCityW").innerHTML=cityBox("cCity");
 const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"";
 async function loadStores(){
   try{const snap=await getDocs(query(collection(db,"stores"),orderBy("updatedAt","desc"),limit(300)));stores=snap.docs.map(d=>({id:d.id,...d.data()}))}
   catch(e){console.error(e);stores=[]}
+  const sv=$("#sfCat").value,sc=[...new Set([...STORE_CATS,...stores.map(x=>(x.cat||"").trim()).filter(Boolean)])];
+  $("#sfCat").innerHTML='<option value="">التخصص</option>'+sc.map(x=>`<option>${esc(x)}</option>`).join("");$("#sfCat").value=sv;
   renderStores();
 }
 function storeCard(s,preview){
@@ -759,7 +761,7 @@ function storeCard(s,preview){
 }
 function renderStores(){
   const q=$("#sfQ").value.trim(),cat=$("#sfCat").value,city=$("#sfCity").value;
-  const list=stores.filter(s=>(!q||(s.name+(s.bio||"")).includes(q))&&(!cat||s.cat===cat)&&(!city||s.city===city));
+  const list=stores.filter(s=>(!q||(s.name+(s.bio||"")).includes(q))&&(!cat||s.cat===cat)&&(!city||citiesOf(s).includes(city)));
   $("#storeGrid").innerHTML=list.length?list.map(s=>storeCard(s)).join(""):'<div class="empty">لا توجد نتائج بهذه الفلاتر حالياً.</div>';
 }
 ["#sfQ","#sfCat","#sfCity"].forEach(x=>$(x).addEventListener("input",renderStores));
@@ -768,7 +770,8 @@ $("#stForm").addEventListener("submit",async e=>{
   e.preventDefault();
   if(!(user&&role==="store"))return;
   if(hasContact($("#sBio").value+" "+$("#sName").value)){toast(NO_CONTACT);return}
-  const data={name:$("#sName").value.trim(),cat:$("#sCat").value,city:$("#sCity").value,site:safeUrl($("#sSite").value.trim()),insta:"",bio:$("#sBio").value.trim().slice(0,400),updatedAt:serverTimestamp()};
+  const scs=getCities("#sCity");if(!scs.length){toast("اختر مدينة واحدة على الأقل");return}
+  const data={name:$("#sName").value.trim(),cat:$("#sCat").value.trim().slice(0,40)||"أخرى",city:scs.join("، "),cities:scs,site:safeUrl($("#sSite").value.trim()),insta:"",bio:$("#sBio").value.trim().slice(0,400),updatedAt:serverTimestamp()};
   try{await setDoc(doc(db,"stores",user.uid),data);await setDoc(doc(db,"stores",user.uid,"private","contact"),{wa:$("#sWa").value.trim()});myStore={id:user.uid,...data};renderStPreview();loadStores();toast("تم نشر ملفك")}catch(err){toast(arErr(err))}
 });
 document.addEventListener("click",e=>{
@@ -782,6 +785,13 @@ const PLATFORMS=["تيك توك","سناب شات","إنستغرام","يوتي�
 const PACKS=["الباقة الفضية","الباقة الذهبية","VIP"];
 const CTYPES=["تجربة منتج","فتح صندوق","مراجعة","تصوير منتج","طريقة استخدام","أخرى"];
 const DURS=["15 ثانية","30 ثانية","60 ثانية","أكثر من دقيقة"];
+function cityBox(id){return `<details class="msel cityp" id="${id}"><summary>اختر المدن</summary><div class="msel-list">${CITIES.map(c=>`<label><input type="checkbox" value="${c}"> ${c}</label>`).join("")}</div></details>`}
+function getCities(sel){return [...document.querySelectorAll(sel+" input:checked")].map(x=>x.value)}
+function setCities(sel,arr){const a=(arr||[]).filter(Boolean);document.querySelectorAll(sel+" input").forEach(x=>x.checked=a.includes(x.value));sumCities(sel)}
+function sumCities(sel){const b=document.querySelector(sel);if(!b)return;const a=getCities(sel);b.querySelector("summary").textContent=a.length?a.join("، "):"اختر المدن"}
+function citiesOf(o){return Array.isArray(o.cities)&&o.cities.length?o.cities:(o.city?String(o.city).split(/،\s*/):[])}
+document.addEventListener("change",e=>{const b=e.target.closest(".cityp");if(b)sumCities("#"+b.id)});
+document.addEventListener("click",e=>{document.querySelectorAll(".cityp[open]").forEach(b=>{if(!b.contains(e.target))b.open=false})});
 const ANY_CITY="أي مدينة / عن بُعد";
 let camps=[], myApps={}, ctab="open";
 const fmtD=t=>t?t.toDate().toLocaleDateString("ar-SA-u-ca-gregory",{day:"numeric",month:"long"}):"—";
@@ -791,9 +801,9 @@ const daysLeft=c=>{if(!c.applyBy)return"";const d=Math.ceil((c.applyBy.toMillis(
 
 fill($("#cfCat"),CATS);fill($("#cfCity"),[...CITIES,ANY_CITY]);$("#cfPlat").innerHTML=PLATFORMS.map(p=>`<label><input type="checkbox" value="${p}"> ${p}</label>`).join("");fill($("#cfBudget"),PACKS);
 function selPlats(){return [...document.querySelectorAll("#cfPlat input:checked")].map(x=>x.value)}
-$("#cfPlat").addEventListener("change",()=>{const p=selPlats();$("#cfPlatSum").textContent=p.length?p.join("، "):"كل المنصات";renderCamps()});
+$("#cfPlat").addEventListener("change",()=>{const p=selPlats();$("#cfPlatSum").textContent=p.length?p.join("، "):"المنصات";renderCamps()});
 document.addEventListener("click",e=>{if(!e.target.closest("#cfPlatBox"))$("#cfPlatBox").open=false});
-function clearCF(){["#cfCat","#cfCity","#cfBudget","#cfCount"].forEach(s=>$(s).value="");document.querySelectorAll("#cfPlat input").forEach(x=>x.checked=false);$("#cfPlatSum").textContent="كل المنصات"}
+function clearCF(){["#cfCat","#cfCity","#cfBudget","#cfCount"].forEach(s=>$(s).value="");document.querySelectorAll("#cfPlat input").forEach(x=>x.checked=false);$("#cfPlatSum").textContent="المنصات"}
 
 async function loadCamps(){
   try{
@@ -1154,8 +1164,8 @@ function openAuth(){
       ${(authMode==="signup"||authMode==="complete")&&authRole!=="admin"?`
         <label for="aName">${authRole==="store"?"الاسم أو اسم الجهة":"الاسم"}</label><input id="aName" required maxlength="60" autocomplete="name">
         <div class="two">
-          <div><label for="aCat">التخصص</label><select id="aCat">${CATS.map(x=>`<option>${x}</option>`).join("")}</select></div>
-          <div><label for="aCity">المدينة</label><select id="aCity">${CITIES.map(x=>`<option>${x}</option>`).join("")}</select></div>
+          <div><label for="aCat">التخصص</label>${authRole==="store"?`<input id="aCat" list="storeCats" maxlength="40" required placeholder="اكتب تخصصك">`:`<select id="aCat">${CATS.map(x=>`<option>${x}</option>`).join("")}</select>`}</div>
+          <div><label>المدن</label>${cityBox("aCity")}</div>
         </div>
         ${authRole?`<label for="aWa">رقم الجوال</label><input id="aWa" required dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" autocomplete="tel">`:""}`:""}
       ${authMode==="complete"?"":`<label for="aEmail">البريد الإلكتروني</label><input id="aEmail" type="email" required autocomplete="email">
@@ -1183,13 +1193,13 @@ async function assignNo(uid,r){
   });
 }
 async function createProfile(uid,email,r){
-  const nm=$("#aName").value.trim(),ct=$("#aCat").value,cy=$("#aCity").value,wa=$("#aWa").value.trim();
+  const nm=$("#aName").value.trim(),ct=($("#aCat").value||"").trim().slice(0,40)||"أخرى",cs=getCities("#aCity"),cy=cs.join("، "),wa=$("#aWa").value.trim();
   await setDoc(doc(db,"users",uid),{role:r,email,createdAt:serverTimestamp()});
   if(r==="store"){
-    await setDoc(doc(db,"stores",uid),{name:nm,cat:ct,city:cy,site:"",bio:"",updatedAt:serverTimestamp()});
+    await setDoc(doc(db,"stores",uid),{name:nm,cat:ct,city:cy,cities:cs,site:"",bio:"",updatedAt:serverTimestamp()});
     await setDoc(doc(db,"stores",uid,"private","contact"),{wa});
   }else{
-    await setDoc(doc(db,"creators",uid),{name:nm,cat:ct,city:cy,gender:"",price:0,bio:"",links:[],avail:true,updatedAt:serverTimestamp()});
+    await setDoc(doc(db,"creators",uid),{name:nm,cat:ct,city:cy,cities:cs,gender:"",price:0,bio:"",links:[],avail:true,updatedAt:serverTimestamp()});
     await setDoc(doc(db,"creators",uid,"private","contact"),{wa});
   }
   try{await assignNo(uid,r)}catch(e){console.error(e)}
@@ -1203,6 +1213,7 @@ async function finishSignup(u){
 }
 async function submitAuth(e){
   e.preventDefault();
+  if($("#aCity")&&!getCities("#aCity").length){$("#aErr")?($("#aErr").textContent="اختر مدينة واحدة على الأقل"):toast("اختر مدينة واحدة على الأقل");return}
   try{
     if(authMode==="complete"){
       if(!user)return;
@@ -1392,7 +1403,8 @@ $("#crForm").addEventListener("submit",async e=>{
   if(!(user&&role==="creator"))return;
   if(hasContact($("#cBio").value+" "+$("#cName").value+" "+$("#cService").value+" "+$("#cGender").value)){toast(NO_CONTACT);return}
   const links=$("#cLinks").value.split("\n").map(s=>s.trim()).filter(s=>/^https?:\/\//.test(s)).slice(0,10);
-  const data={name:$("#cName").value.trim(),city:$("#cCity").value,cat:$("#cCat").value,gender:$("#cGender").value.trim().slice(0,30),price:+$("#cPrice").value||0,service:$("#cService").value.trim().slice(0,60),mode:$("#cMode").value,bio:$("#cBio").value.trim().slice(0,400),links,avail:!!dashAvail,updatedAt:serverTimestamp()};
+  const ccs=getCities("#cCity");if(!ccs.length){toast("اختر مدينة واحدة على الأقل");return}
+  const data={name:$("#cName").value.trim(),city:ccs.join("، "),cities:ccs,cat:$("#cCat").value,gender:$("#cGender").value.trim().slice(0,30),price:+$("#cPrice").value||0,service:$("#cService").value.trim().slice(0,60),mode:$("#cMode").value,bio:$("#cBio").value.trim().slice(0,400),links,avail:!!dashAvail,updatedAt:serverTimestamp()};
   try{
     await setDoc(doc(db,"creators",user.uid),data);
     await setDoc(doc(db,"creators",user.uid,"private","contact"),{wa:$("#cWa").value.trim()});
