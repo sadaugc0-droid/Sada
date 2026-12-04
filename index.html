@@ -476,8 +476,8 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-const STORE_CATS=["معلن تجاري","معلن عقاري تجاري","مصور احترافي","مصور درونز"];
-const CATS=["عقارات","عود وعطور","تقنية","مطاعم ومقاهي","رياضة","ديكور وتصميم","سفر وسياحة","هدايا","عناية وتجميل","معلن تجاري عقاري","معلن تجاري","مصور جوي","مصور محترف","أخرى"];
+const STORE_CATS=["معلن تجاري","معلن عقاري تجاري","مصور محترف","مصور جوي"];
+const CATS=["معلن تجاري عقاري","معلن تجاري","مصور جوي","مصور محترف"];
 const CITIES=["الرياض","جدة","مكة","المدينة","الدمام","الخبر","أبها","تبوك","الطائف"];
 const COLORS=[["#1D507F","#6FA0CC"]];
 
@@ -655,7 +655,7 @@ async function loadMine(){
   const d=await getDoc(doc(db,"creators",user.uid));
   if(d.exists()){
     myCreator={id:d.id,...d.data()};
-    $("#cName").value=myCreator.name||"";setCities("#cCity",citiesOf(myCreator));$("#cCat").value=myCreator.cat||CATS[0];
+    $("#cName").value=myCreator.name||"";setCities("#cCity",citiesOf(myCreator));$("#cCat").value=CATS.includes(myCreator.cat)?myCreator.cat:CATS[0];
     $("#cGender").value=myCreator.gender||"";$("#cPrice").value=myCreator.price||"";$("#cService").value=myCreator.service||"";$("#cMode").value=myCreator.mode||"الاثنين";$("#cBio").value=myCreator.bio||"";
     $("#cLinks").value=(myCreator.links||[]).join("\n");dashAvail=myCreator.avail?1:0;renderWorks();
     document.querySelectorAll("#availToggle button").forEach(b=>b.classList.toggle("on",+b.dataset.a===dashAvail));
