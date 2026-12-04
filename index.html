@@ -219,6 +219,14 @@ header .logo img{height:38px}
 .cityp .rg{font-weight:700;color:var(--brand);background:#EEF4FB;margin-top:4px}
 .cityp .ct{padding-inline-start:1.6rem}
 .cityp .all{border-top:1px solid #C9D9EA;border-radius:0;margin-top:6px;padding-top:.6rem}
+.chatbox{background:#fff;border:1px solid #C9D9EA;border-radius:14px;padding:10px;height:min(50vh,380px);overflow:auto;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:80%;align-self:flex-start;background:#EEF4FB;color:var(--ink);padding:.5rem .75rem;border-radius:14px 14px 14px 4px;white-space:pre-line;word-break:break-word}
+.msg.me{align-self:flex-end;background:#1D507F;color:#fff;border-radius:14px 14px 4px 14px}
+.msg small{display:block;font-size:.7rem;opacity:.7;margin-top:2px}
+.chform{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
+.chform textarea{flex:1;resize:none}
+.chrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:right;background:#fff;border:1px solid #C9D9EA;border-radius:12px;padding:.7rem .9rem;margin-bottom:8px;font:inherit;cursor:pointer}
+.chrow.new{border-color:#1D507F;box-shadow:inset 4px 0 0 #C0392B}
 </style>
 </head>
 <body>
@@ -242,6 +250,7 @@ header .logo img{height:38px}
           <a href="#home" data-v="home" data-for="guest store admin">صناع المحتوى</a>
           <a href="#stores" data-v="stores" data-for="guest creator admin">طالب الإعلان</a>
           <a href="#campaigns" data-v="campaigns" data-for="guest creator store admin">الحملات</a>
+          <a href="#chats" data-chats data-for="creator store admin">المحادثات <span class="badge" id="chatBadge" hidden>0</span></a>
           <a href="#pricing" data-v="pricing" data-for="guest creator store admin">الرسوم</a>
           <a href="#admin" data-v="admin" data-for="admin" id="adminLink">الإدارة</a>
         </nav>
@@ -415,10 +424,9 @@ header .logo img{height:38px}
         <div><label for="cPrice">السعر (ريال)</label><input id="cPrice" type="number" min="0" inputmode="numeric"></div>
       </div>
       <div class="two">
-        <div><label for="cMode">الإعلان</label><select id="cMode"><option>حضوري</option><option>عن بعد</option><option>الاثنين</option></select></div>
+        <div><label for="cMode">الإعلان</label><select id="cMode"><option>حضوري</option><option>عن بعد</option><option>حضوري وعن بعد معاً</option></select></div>
         <div><label for="cWa">واتساب</label><input id="cWa" required dir="ltr" inputmode="tel" placeholder="05xxxxxxxx"></div>
       </div>
-      <label>نبذة قصيرة</label><textarea id="cBio" rows="2"></textarea>
       <label>روابط أعمالك (تيك توك، يوتيوب شورتس، جوجل درايف) — رابط في كل سطر</label>
       <textarea id="cLinks" rows="3" placeholder="https://www.tiktok.com/@…"></textarea>
       <div class="works" id="cWorks"></div>
@@ -452,7 +460,7 @@ header .logo img{height:38px}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch, Timestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, query, where, orderBy, limit, serverTimestamp, writeBatch, Timestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ===== ضع إعدادات مشروع Firebase هنا ===== */
 const firebaseConfig = {
@@ -548,7 +556,7 @@ function render(){
   const list=creators.filter(c=>
     (!activeCat||c.cat===activeCat)&&(!city||inCity(c,city))&&(!av||c.avail)&&
     (!p||(p==="eco"&&c.price>=300&&c.price<=1500)||(p==="mid"&&c.price>=2000&&c.price<=4000)||(p==="pro"&&c.price>=5000&&c.price<=50000))&&
-    (!md||!c.mode||c.mode==="الاثنين"||c.mode===md)&&
+    (!md||!c.mode||c.mode==="الاثنين"||c.mode==="حضوري وعن بعد معاً"||c.mode===md)&&
     (!q||(c.name||"").toLowerCase().includes(q.toLowerCase())));
   $("#grid").innerHTML=list.length?list.map(cardHTML).join(""):'<div class="empty">لا يوجد صناع محتوى بهذه الفلاتر حالياً.</div>';
   $("#stCount").textContent=creators.length;$("#stCats").textContent=CATS.length;
@@ -576,7 +584,7 @@ async function openProfile(id){
   $("#sheet").innerHTML=`
     <button class="close" data-close aria-label="إغلاق">✕</button>
     <div class="row" style="margin-bottom:6px"><div class="av" style="width:56px;height:56px;font-size:1.1rem;background:${a}">${esc(initials(c.name))}</div>
-      <div><div class="name" style="font-size:1.25rem">${esc(c.name)}${roleTag("creator",c.no)}</div><div class="meta">${esc(c.cat)} · ${esc(c.city)}${c.mode?` · الإعلان: ${esc(c.mode)}`:""} · ${esc(c.gender)} · ${c.avail?"متاح لاستقبال الطلبات":"مشغول حالياً"}</div></div></div>
+      <div><div class="name" style="font-size:1.25rem">${esc(c.name)}${roleTag("creator",c.no)}</div><div class="meta">${esc(c.cat)} · ${esc(c.city)}${c.mode?` · الإعلان: ${esc(c.mode==="الاثنين"?"حضوري وعن بعد معاً":c.mode)}`:""} · ${esc(c.gender)} · ${c.avail?"متاح لاستقبال الطلبات":"مشغول حالياً"}</div></div></div>
     <p>${esc(c.bio)}</p>
     <strong>معرض الأعمال</strong>
     <div class="portfolio">${vids}</div>
@@ -669,7 +677,7 @@ async function loadMine(){
   if(d.exists()){
     myCreator={id:d.id,...d.data()};
     $("#cName").value=myCreator.name||"";setCities("#cCity",citiesOf(myCreator));$("#cCat").value=CATS.includes(myCreator.cat)?myCreator.cat:CATS[0];
-    $("#cGender").value=myCreator.gender||"";$("#cPrice").value=myCreator.price||"";$("#cService").value=myCreator.service||"";$("#cMode").value=myCreator.mode||"الاثنين";$("#cBio").value=myCreator.bio||"";
+    $("#cGender").value=myCreator.gender||"";$("#cPrice").value=myCreator.price||"";$("#cService").value=myCreator.service||"";$("#cMode").value=(!myCreator.mode||myCreator.mode==="الاثنين")?"حضوري وعن بعد معاً":myCreator.mode;
     $("#cLinks").value=(myCreator.links||[]).join("\n");dashAvail=myCreator.avail?1:0;renderWorks();
     document.querySelectorAll("#availToggle button").forEach(b=>b.classList.toggle("on",+b.dataset.a===dashAvail));
     try{const p=await getDoc(doc(db,"creators",user.uid,"private","contact"));if(p.exists())$("#cWa").value=p.data().wa||""}catch(e){}
@@ -863,7 +871,7 @@ function campCard(c){
       ${st==="open"?`<button class="btn ghost" type="button" data-closecamp="${esc(c.id)}">إغلاق التقديم</button>`:""}
       <button class="trash" type="button" data-delcamp="${esc(c.id)}" aria-label="حذف الحملة">${trashSvg}</button>`;
   }else if(app){
-    actions=app.status==="accepted"?`<span class="pill" style="background:#E3F6EA;color:#17733B">تم قبولك ✓</span><button class="btn teal" type="button" data-deal="${esc(c.id)}_${esc(user.uid)}">الصفقة والدفع</button>`:app.status==="rejected"?`<div class="rejbox"><span class="pill" style="background:#F4E4E0;color:#A0381C">تم رفض عرضك</span>${app.reason?`<p style="margin:.4rem 0 0"><b>السبب:</b> ${esc(app.reason)}</p>`:""}</div>`:'<span class="pill">تقدّمت — قيد المراجعة</span>';
+    actions=app.status==="accepted"?`<span class="pill" style="background:#E3F6EA;color:#17733B">تم قبولك ✓</span><button class="btn teal" type="button" data-deal="${esc(c.id)}_${esc(user.uid)}">الصفقة والدفع</button><button class="btn ghost" type="button" data-chat="${esc(c.id)}_${esc(user.uid)}">💬 محادثة</button>`:app.status==="rejected"?`<div class="rejbox"><span class="pill" style="background:#F4E4E0;color:#A0381C">تم رفض عرضك</span>${app.reason?`<p style="margin:.4rem 0 0"><b>السبب:</b> ${esc(app.reason)}</p>`:""}</div>`:`<span class="pill">تقدّمت — قيد المراجعة</span><button class="btn ghost" type="button" data-chat="${esc(c.id)}_${esc(user.uid)}">💬 محادثة مع طالب الإعلان</button>`;
   }else if(st==="open"){
     if(!user)actions='<button class="btn brand" type="button" data-auth-creator>سجّل كصانع محتوى للتقديم</button>';
     else if(role==="creator")actions=`<button class="btn brand" type="button" data-apply="${esc(c.id)}">قدّم عرضك</button>`;
@@ -996,8 +1004,8 @@ async function openApps(cid){
       <div class="top"><div><strong>${esc(a.name)}</strong>${roleTag("creator",noOf(a.id))}<div class="meta">${esc(a.cat)} · ${esc(a.city)}</div></div><span class="price">${esc(a.price)} ريال</span></div>
       ${a.msg?`<p style="margin:.4rem 0;white-space:pre-line">${esc(a.msg)}</p>`:""}
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center" id="ap-${esc(a.id)}">
-        ${creators.find(x=>x.id===a.id)?`<button class="btn ghost" type="button" data-open="${esc(a.id)}">عرض الملف</button>`:""}
-        ${a.status==="rejected"?`<span class="pill" style="background:#F4E4E0;color:#A0381C">مرفوض${a.reason?": "+esc(a.reason):""}</span>`:a.status==="accepted"?`<button class="btn teal" type="button" data-deal="${esc(cid)}_${esc(a.id)}">الصفقة والدفع</button>`:`<button class="btn brand" type="button" data-accept="${esc(cid)}|${esc(a.id)}">قبول</button><button class="btn ghost" type="button" data-rejapp="${esc(cid)}|${esc(a.id)}">رفض</button>`}
+        ${creators.find(x=>x.id===a.id)?`<button class="btn ghost" type="button" data-open="${esc(a.id)}">عرض الملف</button>`:""}${a.status==="pending"?`<button class="btn ghost" type="button" data-chat="${esc(cid)}_${esc(a.id)}">💬 محادثة</button>`:""}
+        ${a.status==="rejected"?`<span class="pill" style="background:#F4E4E0;color:#A0381C">مرفوض${a.reason?": "+esc(a.reason):""}</span>`:a.status==="accepted"?`<button class="btn teal" type="button" data-deal="${esc(cid)}_${esc(a.id)}">الصفقة والدفع</button><button class="btn ghost" type="button" data-chat="${esc(cid)}_${esc(a.id)}">💬 محادثة</button>`:`<button class="btn brand" type="button" data-accept="${esc(cid)}|${esc(a.id)}">قبول</button><button class="btn ghost" type="button" data-rejapp="${esc(cid)}|${esc(a.id)}">رفض</button>`}
       </div></div>`).join(""):'<div class="panel meta">لا يوجد متقدمون بعد.</div>';
   }catch(err){$("#appsList").textContent=arErr(err)}
 }
@@ -1039,7 +1047,8 @@ async function openDeal(id){
   $("#dealBox").innerHTML=`<h3 style="margin-top:0">صفقة: ${esc(d.title)}</h3>
     <p class="meta">رسوم الإعلان ${esc(d.fee)} ريال على كل طرف. يظهر رقم التواصل للطرفين بعد تأكيد الدفعتين.</p>
     <div class="kv" style="margin:10px 0"><div><span>طالب الإعلان</span><b>${esc(d.storeName||"—")}</b> ${st(d.storePaid,d.storeReq)}</div><div><span>صانع المحتوى</span><b>${esc(d.creatorName||"—")}</b> ${st(d.creatorPaid,d.creatorReq)}</div></div>
-    ${body}`;
+    ${body}
+    ${side!=="admin"?`<button class="btn ghost block" type="button" data-chat="${esc(id)}" style="margin-top:10px">💬 المحادثة</button>`:""}`;
 }
 function payHTMLDeal(d){
   if(!BANK.iban)return '<p class="meta">بيانات التحويل غير متوفرة حالياً — تواصل مع الإدارة.</p>';
@@ -1099,6 +1108,75 @@ function closePlayer(){$("#pframe").innerHTML="";$("#player").hidden=true}
 $("#playerClose").onclick=closePlayer;
 $("#player").addEventListener("click",e=>{if(e.target.id==="player")closePlayer()});
 document.addEventListener("click",e=>{const a=e.target.closest("a.frame,a.thumb,.work a");if(!a||!a.href)return;if(playVideo(a.href))e.preventDefault()},true);
+let chatT=null,chatId=null;
+function chatSeen(){try{return JSON.parse(localStorage.getItem("sada_chat_"+(user?user.uid:""))||"{}")}catch(e){return {}}}
+function markChat(id){const m=chatSeen();m[id]=Date.now();try{localStorage.setItem("sada_chat_"+user.uid,JSON.stringify(m))}catch(e){}}
+function tms(t){return t&&t.toMillis?t.toMillis():t&&t.seconds?t.seconds*1000:0}
+async function ensureChat(id){
+  const ref=doc(db,"chats",id);let ex=false;try{ex=(await getDoc(ref)).exists()}catch(e){}
+  if(ex)return true;
+  const i=id.lastIndexOf("_"),cid=id.slice(0,i),cr=id.slice(i+1),c=camps.find(x=>x.id===cid);
+  if(!c)return false;
+  await setDoc(ref,{cid,title:c.title||"",store:c.owner,creator:cr,storeName:nameOf(c.owner)||"",creatorName:nameOf(cr)||"",updatedAt:serverTimestamp(),lastFrom:"",lastText:""});
+  return true;
+}
+async function openChat(id){
+  if(!user){openAuth();return}
+  chatId=id;clearInterval(chatT);
+  $("#sheet").innerHTML=`<button class="close" data-close aria-label="إغلاق">✕</button><h3 style="margin-top:0" id="chTitle">المحادثة</h3>
+    <p class="meta" style="margin-top:-.4rem">اتفقوا هنا على السعر وتفاصيل الطلب. يُمنع تبادل أرقام الجوال والإيميل — يظهر رقم التواصل بعد دفع رسوم الإعلان.</p>
+    <div class="chatbox" id="chMsgs"><div class="meta">جاري التحميل…</div></div>
+    <form id="chForm" class="chform"><textarea id="chText" rows="2" maxlength="1000" placeholder="اكتب رسالتك…" required></textarea><button class="btn brand" type="submit">إرسال</button></form>
+    <p class="err" id="chErr"></p>
+    <div id="chDeal"></div>`;
+  $("#modal").classList.add("on");
+  try{if(!(await ensureChat(id))){$("#chMsgs").innerHTML='<div class="meta">لا يمكن فتح المحادثة.</div>';return}}catch(err){$("#chMsgs").textContent=arErr(err);return}
+  let meta={};try{const m=await getDoc(doc(db,"chats",id));meta=m.data()||{}}catch(e){}
+  const other=user.uid===meta.store?(meta.creatorName||"صانع المحتوى"):(meta.storeName||"طالب الإعلان");
+  $("#chTitle").textContent=`${other} — ${meta.title||""}`;
+  if(user.uid===meta.store)$("#chDeal").innerHTML=`<button class="btn ghost" type="button" data-apps="${esc(meta.cid)}">العروض على الحملة (للقبول)</button>`;
+  else $("#chDeal").innerHTML=`<button class="btn ghost" type="button" data-deal="${esc(id)}">الصفقة والدفع</button>`;
+  $("#chForm").onsubmit=async e=>{e.preventDefault();const t=$("#chText").value.trim();if(!t)return;
+    if(hasContact(t)){$("#chErr").textContent=NO_CONTACT;return}$("#chErr").textContent="";
+    const b=e.target.querySelector("button");b.disabled=true;
+    try{await addDoc(collection(db,"chats",id,"messages"),{from:user.uid,text:t.slice(0,1000),at:serverTimestamp()});
+      await setDoc(doc(db,"chats",id),{updatedAt:serverTimestamp(),lastFrom:user.uid,lastText:t.slice(0,80)},{merge:true});
+      $("#chText").value="";await loadMsgs(id)}catch(err){$("#chErr").textContent=arErr(err)}b.disabled=false};
+  await loadMsgs(id);
+  chatT=setInterval(()=>{if(chatId!==id||!$("#modal").classList.contains("on")||!$("#chMsgs")){clearInterval(chatT);return}loadMsgs(id)},4000);
+}
+async function loadMsgs(id){
+  const box=$("#chMsgs");if(!box)return;
+  try{const snap=await getDocs(query(collection(db,"chats",id,"messages"),orderBy("at"),limit(300)));
+    const L=snap.docs.map(d=>d.data());
+    const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<40;
+    box.innerHTML=L.length?L.map(m=>`<div class="msg ${m.from===user.uid?"me":""}"><div>${esc(m.text)}</div><small>${tms(m.at)?new Date(tms(m.at)).toLocaleString("ar-SA",{hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"}):""}</small></div>`).join(""):'<div class="meta" style="text-align:center;padding:20px">ابدأ المحادثة.</div>';
+    if(atBottom||L.length)box.scrollTop=box.scrollHeight;
+    markChat(id);updateChatBadge();
+  }catch(err){box.textContent=arErr(err)}
+}
+let myChats=[];
+async function loadChats(){
+  if(!user){myChats=[];return}
+  try{let L=[];
+    if(isAdmin){L=(await getDocs(collection(db,"chats"))).docs}
+    else{const f=role==="store"?"store":"creator";L=(await getDocs(query(collection(db,"chats"),where(f,"==",user.uid)))).docs}
+    myChats=L.map(d=>({id:d.id,...d.data()})).sort((a,b)=>tms(b.updatedAt)-tms(a.updatedAt));
+  }catch(e){console.error(e);myChats=[]}
+  updateChatBadge();
+}
+function unreadChats(){const s=chatSeen();return myChats.filter(c=>c.lastFrom&&c.lastFrom!==user.uid&&tms(c.updatedAt)>(s[c.id]||0))}
+function updateChatBadge(){const b=$("#chatBadge");if(!b)return;const n=user?unreadChats().length:0;b.textContent=n;b.hidden=!n}
+async function openChatList(){
+  $("#sheet").innerHTML=`<button class="close" data-close aria-label="إغلاق">✕</button><h3 style="margin-top:0">المحادثات</h3><div id="chList" class="meta">جاري التحميل…</div>`;
+  $("#modal").classList.add("on");
+  await loadChats();const un=new Set(unreadChats().map(c=>c.id));
+  $("#chList").className="";
+  $("#chList").innerHTML=myChats.length?myChats.map(c=>{const other=isAdmin?`${c.storeName} ← ${c.creatorName}`:user.uid===c.store?c.creatorName:c.storeName;
+    return `<button class="chrow ${un.has(c.id)?"new":""}" type="button" data-chat="${esc(c.id)}"><b>${esc(other||"—")}</b><span class="meta">${esc(c.title)}</span><span class="meta">${esc(c.lastText||"")}</span></button>`}).join("")
+    :'<div class="panel meta">لا توجد محادثات بعد. ابدأ محادثة من الحملة أو من العروض المقدمة.</div>';
+}
+setInterval(()=>{if(user&&document.visibilityState==="visible")loadChats()},60000);
 async function showWa(uid){
   const box=$("#ap-"+uid);if(!box)return;
   try{const d=await getDoc(doc(db,"creators",uid,"private","contact"));const wa=d.exists()?d.data().wa:"";
@@ -1278,6 +1356,7 @@ async function afterAuth(u){
     myNo=null;
     try{const d=await getDoc(doc(db,"users",u.uid));role=d.exists()?d.data().role:null;myNo=d.exists()?d.data().no||null:null}catch(e){}
     if(role&&!myNo){try{myNo=await assignNo(u.uid,role);loadCreators();loadStores()}catch(e){console.error(e)}}
+    setTimeout(loadChats,0);
     try{const s=await getDoc(doc(db,"subscribers",u.uid));if(s.exists()){const d=s.data();subUntil=d.until?d.until.toDate():null;subPlan=d.plan||"";isSub=!!(d.active&&subUntil&&subUntil>new Date())}}catch(e){}
     try{const r=await getDoc(doc(db,"subRequests",u.uid));if(r.exists())pending=r.data().plan}catch(e){}
     await loadMine();
@@ -1351,6 +1430,8 @@ document.addEventListener("click",async e=>{
   if(t.closest("#whoTag")){go(isAdmin?"admin":"dashboard");return}
   const gt=t.closest("[data-gotab]"); if(gt){ownerFilter="";ctab=gt.dataset.gotab;if(ctab==="applied")markDecisionsSeen();document.querySelectorAll("[data-ctab]").forEach(x=>x.classList.toggle("on",x.dataset.ctab===ctab));go("campaigns");renderCamps();return}
   if(t.closest("[data-newcamp]")){$("#newCamp").click();return}
+  const ch=t.closest("[data-chat]"); if(ch){openChat(ch.dataset.chat);return}
+  const chl=t.closest("[data-chats]"); if(chl){e.preventDefault();closeMenu();if(!user){openAuth();return}openChatList();return}
   const dl=t.closest("[data-deal]"); if(dl){if(!user){openAuth();return}openDeal(dl.dataset.deal);return}
   const dp=t.closest("[data-dealpaid]"); if(dp){const k=dp.dataset.side==="store"?"storeReq":"creatorReq";dp.disabled=true;
     try{await setDoc(doc(db,"deals",dp.dataset.dealpaid),{[k]:true},{merge:true});toast("تم إبلاغ الإدارة بالتحويل");openDeal(dp.dataset.dealpaid)}catch(err){toast(arErr(err));dp.disabled=false}return}
@@ -1422,10 +1503,10 @@ $("#crForm").addEventListener("input",()=>{if(!myCreator)renderPreview()});
 $("#crForm").addEventListener("submit",async e=>{
   e.preventDefault();
   if(!(user&&role==="creator"))return;
-  if(hasContact($("#cBio").value+" "+$("#cName").value+" "+$("#cService").value+" "+$("#cGender").value)){toast(NO_CONTACT);return}
+  if(hasContact($("#cName").value+" "+$("#cService").value+" "+$("#cGender").value)){toast(NO_CONTACT);return}
   const links=$("#cLinks").value.split("\n").map(s=>s.trim()).filter(s=>/^https?:\/\//.test(s)).slice(0,10);
   const ccs=getCities("#cCity");if(!ccs.length){toast("اختر مدينة واحدة على الأقل");return}
-  const data={name:$("#cName").value.trim(),city:ccs.join("، "),cities:ccs,cat:$("#cCat").value,gender:$("#cGender").value.trim().slice(0,30),price:+$("#cPrice").value||0,service:$("#cService").value.trim().slice(0,60),mode:$("#cMode").value,bio:$("#cBio").value.trim().slice(0,400),links,avail:!!dashAvail,updatedAt:serverTimestamp()};
+  const data={name:$("#cName").value.trim(),city:ccs.join("، "),cities:ccs,cat:$("#cCat").value,gender:$("#cGender").value.trim().slice(0,30),price:+$("#cPrice").value||0,service:$("#cService").value.trim().slice(0,60),mode:$("#cMode").value,links,avail:!!dashAvail,updatedAt:serverTimestamp()};
   try{
     await setDoc(doc(db,"creators",user.uid),data);
     await setDoc(doc(db,"creators",user.uid,"private","contact"),{wa:$("#cWa").value.trim()});
